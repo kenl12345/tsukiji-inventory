@@ -173,7 +173,30 @@ export default function Home() {
 
   function showMessage(text: string) {
     setMessage(text);
-    window.setTimeout(() => setMessage(""), 2500);
+    window.setTimeout(() => setMessage(""), 2000);
+  }
+
+  // 直接加減庫存
+  function adjustStock(id: number, amount: number) {
+    setProducts((current) =>
+      current.map((p) => {
+        if (p.id !== id) return p;
+
+        const newStock = Math.max(
+          0,
+          Number((p.stock + amount).toFixed(2))
+        );
+
+        return {
+          ...p,
+          stock: newStock,
+        };
+      })
+    );
+
+    showMessage(
+      amount > 0 ? "庫存已增加 1" : "庫存已減少 1"
+    );
   }
 
   function openNewForm() {
@@ -292,7 +315,7 @@ export default function Home() {
 
       <div className="flex min-h-[100dvh] w-full">
 
-        {/* Sidebar - Desktop */}
+        {/* Sidebar */}
 
         <aside className="hidden w-60 shrink-0 bg-slate-950 p-6 text-white md:block">
 
@@ -348,8 +371,7 @@ export default function Home() {
 
             <header className="mb-6 flex items-center justify-between gap-3">
 
-              <div className="min-w-0">
-
+              <div>
                 <div className="mb-1 text-xs font-bold tracking-widest text-slate-400 md:hidden">
                   TSUKIJI INVENTORY
                 </div>
@@ -361,7 +383,6 @@ export default function Home() {
                 <p className="mt-1 text-xs text-slate-500">
                   Inventory Overview
                 </p>
-
               </div>
 
               <div className="shrink-0 rounded-full border bg-white px-3 py-2 text-xs">
@@ -422,7 +443,7 @@ export default function Home() {
 
               <button
                 onClick={openNewForm}
-                className="shrink-0 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white active:bg-slate-700"
+                className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white"
               >
                 + 新增產品
               </button>
@@ -478,7 +499,7 @@ export default function Home() {
 
                 <div
                   key={p.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                  className="rounded-2xl border bg-white p-4 shadow-sm"
                 >
 
                   <div className="flex items-start justify-between gap-3">
@@ -489,7 +510,7 @@ export default function Home() {
                         {p.name}
                       </h3>
 
-                      <p className="mt-1 break-words text-xs text-slate-400">
+                      <p className="mt-1 text-xs text-slate-400">
                         {p.english}
                       </p>
 
@@ -499,7 +520,6 @@ export default function Home() {
 
                       <div className="text-2xl font-bold tabular-nums">
                         {p.stock}
-
                         <span className="ml-1 text-sm font-normal text-slate-500">
                           {p.unit}
                         </span>
@@ -513,15 +533,26 @@ export default function Home() {
 
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  {/* Quick Stock Controls */}
 
-                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
-                      {p.category}
-                    </span>
+                  <div className="mt-4 grid grid-cols-2 gap-3">
 
-                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
-                      {p.location}
-                    </span>
+                    <button
+                      onClick={() => adjustStock(p.id, -1)}
+                      disabled={p.stock === 0}
+                      className="flex h-14 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 text-lg font-bold text-red-600 active:bg-red-100 disabled:opacity-40"
+                    >
+                      <span className="text-2xl">－</span>
+                      <span className="text-sm">出貨</span>
+                    </button>
+
+                    <button
+                      onClick={() => adjustStock(p.id, 1)}
+                      className="flex h-14 items-center justify-center gap-2 rounded-xl border border-green-200 bg-green-50 text-lg font-bold text-green-700 active:bg-green-100"
+                    >
+                      <span className="text-2xl">＋</span>
+                      <span className="text-sm">入貨</span>
+                    </button>
 
                   </div>
 
@@ -535,14 +566,14 @@ export default function Home() {
 
                       <button
                         onClick={() => openEditForm(p)}
-                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium active:bg-slate-100"
+                        className="rounded-lg border px-3 py-2 text-xs"
                       >
                         編輯
                       </button>
 
                       <button
                         onClick={() => deleteProduct(p.id)}
-                        className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600 active:bg-red-50"
+                        className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
                       >
                         刪除
                       </button>
@@ -572,16 +603,15 @@ export default function Home() {
                 <table className="w-full text-left text-sm">
 
                   <thead className="bg-slate-50 text-xs text-slate-500">
-
                     <tr>
                       <th className="px-5 py-4">產品 Product</th>
                       <th className="px-5 py-4">分類 Category</th>
                       <th className="px-5 py-4">位置 Location</th>
                       <th className="px-5 py-4">庫存 Stock</th>
                       <th className="px-5 py-4">狀態 Status</th>
-                      <th className="px-5 py-4">操作 Action</th>
+                      <th className="px-5 py-4">庫存操作</th>
+                      <th className="px-5 py-4">編輯</th>
                     </tr>
-
                   </thead>
 
                   <tbody className="divide-y">
@@ -616,20 +646,36 @@ export default function Home() {
                           <ProductStatus product={p} />
                         </td>
 
-                        <td className="whitespace-nowrap px-5 py-4">
+                        <td className="px-5 py-4">
+
+                          <div className="flex gap-2">
+
+                            <button
+                              onClick={() => adjustStock(p.id, -1)}
+                              disabled={p.stock === 0}
+                              className="rounded-lg border border-red-200 px-3 py-2 text-red-600 disabled:opacity-40"
+                            >
+                              －
+                            </button>
+
+                            <button
+                              onClick={() => adjustStock(p.id, 1)}
+                              className="rounded-lg border border-green-200 px-3 py-2 text-green-700"
+                            >
+                              ＋
+                            </button>
+
+                          </div>
+
+                        </td>
+
+                        <td className="px-5 py-4">
 
                           <button
                             onClick={() => openEditForm(p)}
-                            className="mr-2 rounded-lg border px-3 py-2 text-xs"
+                            className="rounded-lg border px-3 py-2 text-xs"
                           >
                             編輯
-                          </button>
-
-                          <button
-                            onClick={() => deleteProduct(p.id)}
-                            className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
-                          >
-                            刪除
                           </button>
 
                         </td>
@@ -640,10 +686,7 @@ export default function Home() {
 
                     {filtered.length === 0 && (
                       <tr>
-                        <td
-                          colSpan={6}
-                          className="p-8 text-center text-slate-400"
-                        >
+                        <td colSpan={7} className="p-8 text-center text-slate-400">
                           找不到產品
                         </td>
                       </tr>
@@ -695,20 +738,14 @@ export default function Home() {
             className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:max-w-xl sm:rounded-2xl"
           >
 
-            {/* Modal Header */}
-
             <div className="flex shrink-0 items-center justify-between border-b px-5 py-4">
 
-              <h2
-                id="product-form-title"
-                className="text-lg font-bold"
-              >
+              <h2 id="product-form-title" className="text-lg font-bold">
                 {editingId !== null ? "編輯產品" : "新增產品"}
               </h2>
 
               <button
                 onClick={() => setShowForm(false)}
-                aria-label="關閉"
                 className="rounded-lg px-3 py-1 text-2xl text-slate-400"
               >
                 ×
@@ -716,14 +753,11 @@ export default function Home() {
 
             </div>
 
-            {/* Scrollable Form */}
-
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
                 <div className="sm:col-span-2">
-
                   <label className="mb-2 block text-sm font-medium">
                     中文名稱 *
                   </label>
@@ -736,11 +770,9 @@ export default function Home() {
                     className={inputClass}
                     placeholder="例如：北海道馬糞海膽"
                   />
-
                 </div>
 
                 <div className="sm:col-span-2">
-
                   <label className="mb-2 block text-sm font-medium">
                     English Name
                   </label>
@@ -753,11 +785,9 @@ export default function Home() {
                     className={inputClass}
                     placeholder="例如：Hokkaido Uni"
                   />
-
                 </div>
 
                 <div>
-
                   <label className="mb-2 block text-sm font-medium">
                     產品分類
                   </label>
@@ -773,11 +803,9 @@ export default function Home() {
                       <option key={c}>{c}</option>
                     ))}
                   </select>
-
                 </div>
 
                 <div>
-
                   <label className="mb-2 block text-sm font-medium">
                     存放位置
                   </label>
@@ -793,11 +821,9 @@ export default function Home() {
                       <option key={l}>{l}</option>
                     ))}
                   </select>
-
                 </div>
 
                 <div>
-
                   <label className="mb-2 block text-sm font-medium">
                     庫存單位
                   </label>
@@ -813,11 +839,9 @@ export default function Home() {
                       <option key={u}>{u}</option>
                     ))}
                   </select>
-
                 </div>
 
                 <div>
-
                   <label className="mb-2 block text-sm font-medium">
                     目前庫存
                   </label>
@@ -832,11 +856,9 @@ export default function Home() {
                     }
                     className={inputClass}
                   />
-
                 </div>
 
                 <div>
-
                   <label className="mb-2 block text-sm font-medium">
                     最低庫存量
                   </label>
@@ -851,11 +873,9 @@ export default function Home() {
                     }
                     className={inputClass}
                   />
-
                 </div>
 
                 <div>
-
                   <label className="mb-2 block text-sm font-medium">
                     目標庫存量
                   </label>
@@ -870,27 +890,24 @@ export default function Home() {
                     }
                     className={inputClass}
                   />
-
                 </div>
 
               </div>
 
             </div>
 
-            {/* Fixed Footer */}
-
             <div className="flex shrink-0 gap-3 border-t bg-white px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
 
               <button
                 onClick={() => setShowForm(false)}
-                className="flex-1 rounded-xl border py-3 text-sm font-medium active:bg-slate-100"
+                className="flex-1 rounded-xl border py-3 text-sm font-medium"
               >
                 取消
               </button>
 
               <button
                 onClick={saveProduct}
-                className="flex-1 rounded-xl bg-slate-900 py-3 text-sm font-medium text-white active:bg-slate-700"
+                className="flex-1 rounded-xl bg-slate-900 py-3 text-sm font-medium text-white"
               >
                 儲存產品
               </button>
