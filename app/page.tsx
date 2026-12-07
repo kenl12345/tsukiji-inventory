@@ -24,29 +24,13 @@ const locations = [
 ];
 
 const categories = [
-  "魚類",
-  "海鮮",
-  "肉類",
-  "蔬菜",
-  "水果",
-  "乾貨",
-  "調味料",
-  "飲品",
-  "其他",
+  "魚類", "海鮮", "肉類", "蔬菜", "水果",
+  "乾貨", "調味料", "飲品", "其他",
 ];
 
 const units = [
-  "kg",
-  "g",
-  "盒",
-  "隻",
-  "條",
-  "包",
-  "袋",
-  "瓶",
-  "罐",
-  "桶",
-  "個",
+  "kg", "g", "盒", "隻", "條", "包",
+  "袋", "瓶", "罐", "桶", "個",
 ];
 
 const initialProducts: Product[] = [
@@ -118,16 +102,28 @@ const emptyForm = {
   target: "0",
 };
 
+const inputClass =
+  "w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none focus:border-slate-500";
+
 export default function Home() {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] =
+    useState<Product[]>(initialProducts);
+
   const [ready, setReady] = useState(false);
 
-  const [location, setLocation] = useState("All Locations");
+  const [location, setLocation] =
+    useState("All Locations");
+
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("全部分類");
+
+  const [category, setCategory] =
+    useState("全部分類");
 
   const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+
+  const [editingId, setEditingId] =
+    useState<number | null>(null);
+
   const [form, setForm] = useState(emptyForm);
 
   const [message, setMessage] = useState("");
@@ -148,16 +144,21 @@ export default function Home() {
 
   useEffect(() => {
     if (ready) {
-      localStorage.setItem("tsukiji_products", JSON.stringify(products));
+      localStorage.setItem(
+        "tsukiji_products",
+        JSON.stringify(products)
+      );
     }
   }, [products, ready]);
 
   const filtered = products.filter((p) => {
     const matchLocation =
-      location === "All Locations" || p.location === location;
+      location === "All Locations" ||
+      p.location === location;
 
     const matchCategory =
-      category === "全部分類" || p.category === category;
+      category === "全部分類" ||
+      p.category === category;
 
     const matchSearch =
       p.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -170,9 +171,15 @@ export default function Home() {
     (p) => p.stock <= p.minimum
   ).length;
 
+  function showMessage(text: string) {
+    setMessage(text);
+    window.setTimeout(() => setMessage(""), 2500);
+  }
+
   function openNewForm() {
     setEditingId(null);
     setForm(emptyForm);
+    setMessage("");
     setShowForm(true);
   }
 
@@ -190,12 +197,13 @@ export default function Home() {
       target: String(product.target),
     });
 
+    setMessage("");
     setShowForm(true);
   }
 
   function saveProduct() {
     if (!form.name.trim()) {
-      setMessage("請輸入產品中文名稱");
+      showMessage("請輸入產品中文名稱");
       return;
     }
 
@@ -211,12 +219,12 @@ export default function Home() {
       minimum < 0 ||
       target < 0
     ) {
-      setMessage("庫存數量必須是有效的非負數字");
+      showMessage("庫存數量必須是有效的非負數字");
       return;
     }
 
     if (target < minimum) {
-      setMessage("目標庫存不能低於最低庫存");
+      showMessage("目標庫存不能低於最低庫存");
       return;
     }
 
@@ -238,58 +246,88 @@ export default function Home() {
           p.id === editingId ? product : p
         )
       );
-      setMessage("產品資料已更新");
+
+      setShowForm(false);
+      showMessage("產品資料已更新");
     } else {
       setProducts((current) => [...current, product]);
-      setMessage("新產品已新增");
-    }
 
-    setShowForm(false);
-    setTimeout(() => setMessage(""), 2500);
+      setShowForm(false);
+      showMessage("新產品已新增");
+    }
   }
 
   function deleteProduct(id: number) {
-    const confirmed = window.confirm("確定要刪除此產品嗎？");
+    if (!window.confirm("確定要刪除此產品嗎？")) return;
 
-    if (!confirmed) return;
+    setProducts((current) =>
+      current.filter((p) => p.id !== id)
+    );
 
-    setProducts((current) => current.filter((p) => p.id !== id));
-    setMessage("產品已刪除");
-    setTimeout(() => setMessage(""), 2500);
+    showMessage("產品已刪除");
+  }
+
+  function ProductStatus({
+    product,
+  }: {
+    product: Product;
+  }) {
+    const low = product.stock <= product.minimum;
+
+    return (
+      <span
+        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+          low
+            ? "bg-red-50 text-red-600"
+            : "bg-green-50 text-green-700"
+        }`}
+      >
+        {low ? "庫存不足" : "正常"}
+      </span>
+    );
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 text-slate-800">
-      <div className="flex min-h-screen">
+    <main className="min-h-[100dvh] w-full overflow-x-clip bg-slate-100 text-slate-800">
 
-        <aside className="hidden w-64 shrink-0 bg-slate-950 p-6 text-white md:block">
+      <div className="flex min-h-[100dvh] w-full">
+
+        {/* Sidebar - Desktop */}
+
+        <aside className="hidden w-60 shrink-0 bg-slate-950 p-6 text-white md:block">
+
           <div className="mb-10">
-            <div className="text-xl font-bold tracking-wider">TSUKIJI</div>
+            <div className="text-xl font-bold tracking-wider">
+              TSUKIJI
+            </div>
+
             <div className="mt-1 text-xs tracking-widest text-slate-400">
               INVENTORY MANAGEMENT
             </div>
           </div>
 
-          <div className="mb-3 text-xs text-slate-500">MAIN MENU</div>
+          <div className="mb-3 text-xs text-slate-500">
+            MAIN MENU
+          </div>
 
           <div className="rounded-lg bg-slate-800 px-4 py-3 text-sm">
-            ▦　存貨總覽 Inventory
+            ▦　存貨總覽
           </div>
 
           <div className="mt-2 rounded-lg px-4 py-3 text-sm text-slate-400">
-            ⇄　庫存紀錄 Stock Movement
+            ⇄　庫存紀錄
           </div>
 
           <div className="mt-2 rounded-lg bg-slate-800 px-4 py-3 text-sm">
-            ▤　產品管理 Products
+            ▤　產品管理
           </div>
 
           <div className="mt-2 rounded-lg px-4 py-3 text-sm text-slate-400">
-            ♧　供應商 Suppliers
+            ♧　供應商
           </div>
 
           <div className="mt-2 rounded-lg px-4 py-3 text-sm text-slate-400">
-            ⚙　系統設定 Settings
+            ⚙　系統設定
           </div>
 
           <div className="mt-16 border-t border-slate-800 pt-5 text-xs text-slate-500">
@@ -297,294 +335,574 @@ export default function Home() {
             <br />
             Inventory System v1.0
           </div>
+
         </aside>
 
-        <section className="min-w-0 flex-1 p-5 md:p-9">
+        {/* Main */}
 
-          <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold">存貨總覽</h1>
-              <p className="mt-1 text-sm text-slate-500">
-                Inventory Overview / 庫存管理
-              </p>
+        <section className="min-w-0 flex-1">
+
+          <div className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-7 lg:px-9">
+
+            {/* Header */}
+
+            <header className="mb-6 flex items-center justify-between gap-3">
+
+              <div className="min-w-0">
+
+                <div className="mb-1 text-xs font-bold tracking-widest text-slate-400 md:hidden">
+                  TSUKIJI INVENTORY
+                </div>
+
+                <h1 className="text-xl font-bold sm:text-2xl">
+                  存貨總覽
+                </h1>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Inventory Overview
+                </p>
+
+              </div>
+
+              <div className="shrink-0 rounded-full border bg-white px-3 py-2 text-xs">
+                <span className="text-green-600">●</span> Admin
+              </div>
+
+            </header>
+
+            {/* Summary */}
+
+            <div className="mb-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+
+              <div className="rounded-2xl border bg-white p-4">
+                <p className="text-xs text-slate-500">
+                  產品總數
+                </p>
+
+                <p className="mt-2 text-2xl font-bold">
+                  {products.length}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-4">
+                <p className="text-xs text-slate-500">
+                  庫存不足
+                </p>
+
+                <p className="mt-2 text-2xl font-bold text-red-600">
+                  {lowStock}
+                </p>
+              </div>
+
+              <div className="col-span-2 rounded-2xl border bg-white p-4 sm:col-span-1">
+                <p className="text-xs text-slate-500">
+                  存貨位置
+                </p>
+
+                <p className="mt-2 text-2xl font-bold">
+                  {locations.length}
+                </p>
+              </div>
+
             </div>
 
-            <div className="rounded-lg border bg-white px-4 py-2 text-sm">
-              Admin ● Online
+            {/* Product heading */}
+
+            <div className="mb-4 flex items-center justify-between gap-2">
+
+              <div>
+                <h2 className="text-base font-bold">
+                  產品管理
+                </h2>
+
+                <p className="mt-1 text-xs text-slate-400">
+                  Product Management
+                </p>
+              </div>
+
+              <button
+                onClick={openNewForm}
+                className="shrink-0 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white active:bg-slate-700"
+              >
+                + 新增產品
+              </button>
+
             </div>
-          </header>
 
-          <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border bg-white p-5">
-              <p className="text-sm text-slate-500">產品總數 Products</p>
-              <p className="mt-2 text-3xl font-bold">{products.length}</p>
-            </div>
+            {/* Search */}
 
-            <div className="rounded-xl border bg-white p-5">
-              <p className="text-sm text-slate-500">庫存不足 Low Stock</p>
-              <p className="mt-2 text-3xl font-bold text-red-600">{lowStock}</p>
-            </div>
+            <div className="mb-5 space-y-3">
 
-            <div className="rounded-xl border bg-white p-5">
-              <p className="text-sm text-slate-500">存貨位置 Locations</p>
-              <p className="mt-2 text-3xl font-bold">6</p>
-            </div>
-          </div>
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="搜尋產品名稱..."
+                className={inputClass}
+              />
 
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">
-              產品管理 Product Management
-            </h2>
+              <div className="grid grid-cols-2 gap-3">
 
-            <button
-              onClick={openNewForm}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white"
-            >
-              + 新增產品
-            </button>
-          </div>
+                <select
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className={inputClass}
+                >
+                  <option>All Locations</option>
 
-          <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="搜尋產品名稱..."
-              className="rounded-lg border bg-white px-4 py-3 text-sm"
-            />
-
-            <select
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="rounded-lg border bg-white px-4 py-3 text-sm"
-            >
-              <option>All Locations</option>
-              {locations.map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-            </select>
-
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="rounded-lg border bg-white px-4 py-3 text-sm"
-            >
-              <option>全部分類</option>
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="overflow-hidden rounded-xl border bg-white">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs text-slate-500">
-                  <tr>
-                    <th className="px-5 py-4">產品 Product</th>
-                    <th className="px-5 py-4">分類 Category</th>
-                    <th className="px-5 py-4">位置 Location</th>
-                    <th className="px-5 py-4">庫存 Stock</th>
-                    <th className="px-5 py-4">狀態 Status</th>
-                    <th className="px-5 py-4">操作 Action</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y">
-                  {filtered.map((p) => (
-                    <tr key={p.id} className="hover:bg-slate-50">
-                      <td className="px-5 py-4">
-                        <div className="font-semibold">{p.name}</div>
-                        <div className="mt-1 text-xs text-slate-400">
-                          {p.english}
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4">{p.category}</td>
-                      <td className="px-5 py-4">{p.location}</td>
-                      <td className="px-5 py-4 font-semibold">
-                        {p.stock} {p.unit}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        {p.stock <= p.minimum ? (
-                          <span className="rounded-full bg-red-100 px-3 py-1 text-xs text-red-700">
-                            庫存不足
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-green-100 px-3 py-1 text-xs text-green-700">
-                            正常
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="whitespace-nowrap px-5 py-4">
-                        <button
-                          onClick={() => openEditForm(p)}
-                          className="mr-2 rounded-lg border px-3 py-2 text-xs"
-                        >
-                          編輯
-                        </button>
-
-                        <button
-                          onClick={() => deleteProduct(p.id)}
-                          className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
-                        >
-                          刪除
-                        </button>
-                      </td>
-                    </tr>
+                  {locations.map((l) => (
+                    <option key={l}>{l}</option>
                   ))}
+                </select>
 
-                  {filtered.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="p-8 text-center text-slate-400">
-                        找不到產品
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className={inputClass}
+                >
+                  <option>全部分類</option>
+
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+
+              </div>
+
             </div>
+
+            {/* Mobile Cards */}
+
+            <div className="space-y-3 md:hidden">
+
+              {filtered.map((p) => (
+
+                <div
+                  key={p.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                >
+
+                  <div className="flex items-start justify-between gap-3">
+
+                    <div className="min-w-0 flex-1">
+
+                      <h3 className="break-words text-base font-bold">
+                        {p.name}
+                      </h3>
+
+                      <p className="mt-1 break-words text-xs text-slate-400">
+                        {p.english}
+                      </p>
+
+                    </div>
+
+                    <div className="shrink-0 text-right">
+
+                      <div className="text-2xl font-bold tabular-nums">
+                        {p.stock}
+
+                        <span className="ml-1 text-sm font-normal text-slate-500">
+                          {p.unit}
+                        </span>
+                      </div>
+
+                      <div className="mt-1">
+                        <ProductStatus product={p} />
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+
+                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
+                      {p.category}
+                    </span>
+
+                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
+                      {p.location}
+                    </span>
+
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+
+                    <span className="text-xs text-slate-400">
+                      最低庫存：{p.minimum} {p.unit}
+                    </span>
+
+                    <div className="flex gap-2">
+
+                      <button
+                        onClick={() => openEditForm(p)}
+                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium active:bg-slate-100"
+                      >
+                        編輯
+                      </button>
+
+                      <button
+                        onClick={() => deleteProduct(p.id)}
+                        className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600 active:bg-red-50"
+                      >
+                        刪除
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              ))}
+
+              {filtered.length === 0 && (
+                <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-400">
+                  找不到產品
+                </div>
+              )}
+
+            </div>
+
+            {/* Desktop Table */}
+
+            <div className="hidden overflow-hidden rounded-2xl border bg-white md:block">
+
+              <div className="overflow-x-auto">
+
+                <table className="w-full text-left text-sm">
+
+                  <thead className="bg-slate-50 text-xs text-slate-500">
+
+                    <tr>
+                      <th className="px-5 py-4">產品 Product</th>
+                      <th className="px-5 py-4">分類 Category</th>
+                      <th className="px-5 py-4">位置 Location</th>
+                      <th className="px-5 py-4">庫存 Stock</th>
+                      <th className="px-5 py-4">狀態 Status</th>
+                      <th className="px-5 py-4">操作 Action</th>
+                    </tr>
+
+                  </thead>
+
+                  <tbody className="divide-y">
+
+                    {filtered.map((p) => (
+
+                      <tr key={p.id} className="hover:bg-slate-50">
+
+                        <td className="px-5 py-4">
+                          <div className="font-semibold">
+                            {p.name}
+                          </div>
+
+                          <div className="mt-1 text-xs text-slate-400">
+                            {p.english}
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-4">
+                          {p.category}
+                        </td>
+
+                        <td className="px-5 py-4">
+                          {p.location}
+                        </td>
+
+                        <td className="px-5 py-4 font-semibold">
+                          {p.stock} {p.unit}
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <ProductStatus product={p} />
+                        </td>
+
+                        <td className="whitespace-nowrap px-5 py-4">
+
+                          <button
+                            onClick={() => openEditForm(p)}
+                            className="mr-2 rounded-lg border px-3 py-2 text-xs"
+                          >
+                            編輯
+                          </button>
+
+                          <button
+                            onClick={() => deleteProduct(p.id)}
+                            className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
+                          >
+                            刪除
+                          </button>
+
+                        </td>
+
+                      </tr>
+
+                    ))}
+
+                    {filtered.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className="p-8 text-center text-slate-400"
+                        >
+                          找不到產品
+                        </td>
+                      </tr>
+                    )}
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            </div>
+
+            {/* Messages */}
+
+            {message && (
+              <div className="mt-4 rounded-xl bg-blue-50 p-4 text-sm text-blue-700">
+                {message}
+              </div>
+            )}
+
+            <p className="mt-6 text-xs text-slate-400">
+              Local Storage Mode — 資料暫存在目前瀏覽器。
+            </p>
+
           </div>
 
-          {message && (
-            <div className="mt-4 rounded-lg bg-blue-50 p-4 text-sm text-blue-700">
-              {message}
-            </div>
-          )}
-
-          <p className="mt-6 text-xs text-slate-400">
-            Local Storage Mode — 資料暫存在目前瀏覽器。
-          </p>
         </section>
+
       </div>
 
+      {/* Add / Edit Modal */}
+
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
-          <div className="my-8 w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-xl font-bold">
+
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowForm(false);
+            }
+          }}
+        >
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-form-title"
+            className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:max-w-xl sm:rounded-2xl"
+          >
+
+            {/* Modal Header */}
+
+            <div className="flex shrink-0 items-center justify-between border-b px-5 py-4">
+
+              <h2
+                id="product-form-title"
+                className="text-lg font-bold"
+              >
                 {editingId !== null ? "編輯產品" : "新增產品"}
               </h2>
 
               <button
                 onClick={() => setShowForm(false)}
-                className="text-xl text-slate-400"
+                aria-label="關閉"
+                className="rounded-lg px-3 py-1 text-2xl text-slate-400"
               >
                 ×
               </button>
+
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Scrollable Form */}
 
-              <div className="sm:col-span-2">
-                <label className="mb-2 block text-sm">中文名稱 *</label>
-                <input
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-lg border p-3"
-                  placeholder="例如：北海道馬糞海膽"
-                />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                <div className="sm:col-span-2">
+
+                  <label className="mb-2 block text-sm font-medium">
+                    中文名稱 *
+                  </label>
+
+                  <input
+                    value={form.name}
+                    onChange={(e) =>
+                      setForm({ ...form, name: e.target.value })
+                    }
+                    className={inputClass}
+                    placeholder="例如：北海道馬糞海膽"
+                  />
+
+                </div>
+
+                <div className="sm:col-span-2">
+
+                  <label className="mb-2 block text-sm font-medium">
+                    English Name
+                  </label>
+
+                  <input
+                    value={form.english}
+                    onChange={(e) =>
+                      setForm({ ...form, english: e.target.value })
+                    }
+                    className={inputClass}
+                    placeholder="例如：Hokkaido Uni"
+                  />
+
+                </div>
+
+                <div>
+
+                  <label className="mb-2 block text-sm font-medium">
+                    產品分類
+                  </label>
+
+                  <select
+                    value={form.category}
+                    onChange={(e) =>
+                      setForm({ ...form, category: e.target.value })
+                    }
+                    className={inputClass}
+                  >
+                    {categories.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+
+                </div>
+
+                <div>
+
+                  <label className="mb-2 block text-sm font-medium">
+                    存放位置
+                  </label>
+
+                  <select
+                    value={form.location}
+                    onChange={(e) =>
+                      setForm({ ...form, location: e.target.value })
+                    }
+                    className={inputClass}
+                  >
+                    {locations.map((l) => (
+                      <option key={l}>{l}</option>
+                    ))}
+                  </select>
+
+                </div>
+
+                <div>
+
+                  <label className="mb-2 block text-sm font-medium">
+                    庫存單位
+                  </label>
+
+                  <select
+                    value={form.unit}
+                    onChange={(e) =>
+                      setForm({ ...form, unit: e.target.value })
+                    }
+                    className={inputClass}
+                  >
+                    {units.map((u) => (
+                      <option key={u}>{u}</option>
+                    ))}
+                  </select>
+
+                </div>
+
+                <div>
+
+                  <label className="mb-2 block text-sm font-medium">
+                    目前庫存
+                  </label>
+
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.stock}
+                    onChange={(e) =>
+                      setForm({ ...form, stock: e.target.value })
+                    }
+                    className={inputClass}
+                  />
+
+                </div>
+
+                <div>
+
+                  <label className="mb-2 block text-sm font-medium">
+                    最低庫存量
+                  </label>
+
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.minimum}
+                    onChange={(e) =>
+                      setForm({ ...form, minimum: e.target.value })
+                    }
+                    className={inputClass}
+                  />
+
+                </div>
+
+                <div>
+
+                  <label className="mb-2 block text-sm font-medium">
+                    目標庫存量
+                  </label>
+
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.target}
+                    onChange={(e) =>
+                      setForm({ ...form, target: e.target.value })
+                    }
+                    className={inputClass}
+                  />
+
+                </div>
+
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="mb-2 block text-sm">English Name</label>
-                <input
-                  value={form.english}
-                  onChange={(e) => setForm({ ...form, english: e.target.value })}
-                  className="w-full rounded-lg border p-3"
-                  placeholder="例如：Hokkaido Uni"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm">產品分類</label>
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="w-full rounded-lg border p-3"
-                >
-                  {categories.map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm">存放位置</label>
-                <select
-                  value={form.location}
-                  onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  className="w-full rounded-lg border p-3"
-                >
-                  {locations.map((l) => <option key={l}>{l}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm">庫存單位</label>
-                <select
-                  value={form.unit}
-                  onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                  className="w-full rounded-lg border p-3"
-                >
-                  {units.map((u) => <option key={u}>{u}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm">目前庫存</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={form.stock}
-                  onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                  className="w-full rounded-lg border p-3"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm">最低庫存量</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={form.minimum}
-                  onChange={(e) => setForm({ ...form, minimum: e.target.value })}
-                  className="w-full rounded-lg border p-3"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm">目標庫存量</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={form.target}
-                  onChange={(e) => setForm({ ...form, target: e.target.value })}
-                  className="w-full rounded-lg border p-3"
-                />
-              </div>
             </div>
 
-            <div className="mt-7 flex gap-3">
+            {/* Fixed Footer */}
+
+            <div className="flex shrink-0 gap-3 border-t bg-white px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+
               <button
                 onClick={() => setShowForm(false)}
-                className="flex-1 rounded-lg border py-3"
+                className="flex-1 rounded-xl border py-3 text-sm font-medium active:bg-slate-100"
               >
                 取消
               </button>
 
               <button
                 onClick={saveProduct}
-                className="flex-1 rounded-lg bg-slate-900 py-3 text-white"
+                className="flex-1 rounded-xl bg-slate-900 py-3 text-sm font-medium text-white active:bg-slate-700"
               >
                 儲存產品
               </button>
+
             </div>
+
           </div>
+
         </div>
+
       )}
+
     </main>
   );
 }
