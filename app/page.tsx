@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
+import { supabase } from "@/lib/supabase";
 type Product = {
   id: number;
   name: string;
@@ -108,8 +108,8 @@ const inputClass =
 export default function Home() {
   const [products, setProducts] =
     useState<Product[]>(initialProducts);
-
-  const [ready, setReady] = useState(false);
+const [isLoaded, setIsLoaded] = useState(false);
+  
 
   const [location, setLocation] =
     useState("All Locations");
@@ -129,27 +129,65 @@ export default function Home() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem("tsukiji_products");
+  async function loadProducts() {
+    const { data, error } = await supabase
+      .from("inventory_items")
+      .select("*")
+      .order("legacy_id", { ascending: true });
 
-    if (saved) {
-      try {
-        setProducts(JSON.parse(saved));
-      } catch {
-        setProducts(initialProducts);
-      }
+    if (error) {
+      console.error("讀取雲端庫存失敗：", error);
+      alert("雲端庫存讀取失敗，請重新整理網站。");
+      return;
     }
 
-    setReady(true);
-  }, []);
+    const cloudProducts: Product[] = (data || []).map((item) => ({
+      id: item.legacy_id,
+      name: item.name,
+      english: item.english_name || "",
+      category: item.category || "",
+      location: item.location || "",
+      unit: item.unit || "pcs",
+      stock: Number(item.quantity) || 0,
+      minimum: Number(item.min_quantity) || 0,
+      target: Number(item.target_quantity) || 0,
+    }));
 
+    setProducts(cloudProducts);
+    setIsLoaded(true);
+  }
+
+  loadProducts();
+}, []);
   useEffect(() => {
-    if (ready) {
-      localStorage.setItem(
-        "tsukiji_products",
-        JSON.stringify(products)
-      );
+  if (!isLoaded) return;
+
+  async function saveProducts() {
+    const cloudProducts = products.map((product) => ({
+      legacy_id: product.id,
+      name: product.name,
+      english_name: product.english,
+      category: product.category,
+      location: product.location,
+      unit: product.unit,
+      quantity: product.stock,
+      min_quantity: product.minimum,
+      target_quantity: product.target,
+    }));
+
+    if (cloudProducts.length === 0) return;
+
+    const { error } = await supabase
+      .from("inventory_items")
+      .upsert(cloudProducts, { onConflict: "legacy_id" });
+
+    if (error) {
+      console.error("雲端儲存失敗：", error);
     }
-  }, [products, ready]);
+  }
+
+  saveProducts();
+}, [products, isLoaded]);
 
   const filtered = products.filter((p) => {
     const matchLocation =
