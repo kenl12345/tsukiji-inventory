@@ -318,15 +318,26 @@ const [isLoaded, setIsLoaded] = useState(false);
     }
   }
 
-  function deleteProduct(id: number) {
-    if (!window.confirm("確定要刪除此產品嗎？")) return;
+async function deleteProduct(id: number) {
+  if (!window.confirm("確定要刪除這項產品嗎？")) return;
 
-    setProducts((current) =>
-      current.filter((p) => p.id !== id)
-    );
+  const { error } = await supabase
+    .from("inventory_items")
+    .delete()
+    .eq("legacy_id", id);
 
-    showMessage("產品已刪除");
+  if (error) {
+    console.error("Delete failed:", error);
+    alert("雲端刪除失敗：" + error.message);
+    return;
   }
+
+  setProducts((current) =>
+    current.filter((p) => p.id !== id)
+  );
+
+  showMessage("產品已刪除");
+}
 
   function ProductStatus({
     product,
@@ -649,6 +660,7 @@ const [isLoaded, setIsLoaded] = useState(false);
                       <th className="px-5 py-4">狀態 Status</th>
                       <th className="px-5 py-4">庫存操作</th>
                       <th className="px-5 py-4">編輯</th>
+                      <th className="px-5 py-4">刪除</th>
                     </tr>
                   </thead>
 
@@ -709,14 +721,25 @@ const [isLoaded, setIsLoaded] = useState(false);
 
                         <td className="px-5 py-4">
 
-                          <button
-                            onClick={() => openEditForm(p)}
-                            className="rounded-lg border px-3 py-2 text-xs"
-                          >
-                            編輯
-                          </button>
+  <button
+    onClick={() => openEditForm(p)}
+    className="rounded-lg border px-3 py-2 text-xs"
+  >
+    編輯
+  </button>
 
-                        </td>
+</td>
+
+<td className="px-5 py-4">
+
+  <button
+    onClick={() => deleteProduct(p.id)}
+    className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
+  >
+    刪除
+  </button>
+
+</td>
 
                       </tr>
 
@@ -724,7 +747,7 @@ const [isLoaded, setIsLoaded] = useState(false);
 
                     {filtered.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="p-8 text-center text-slate-400">
+                        <td colSpan={8} className="p-8 text-center text-slate-400">
                           找不到產品
                         </td>
                       </tr>
