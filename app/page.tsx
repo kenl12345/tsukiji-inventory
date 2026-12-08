@@ -542,106 +542,70 @@ async function deleteProduct(id: number) {
 
             {/* Mobile Cards */}
 
-            <div className="space-y-3 md:hidden">
 
-              {filtered.map((p) => (
+<div className="space-y-0 md:hidden">
+  {filtered.map((p) => (
+    <div
+      key={p.id}
+      className="flex items-center gap-2 border-b border-slate-100 bg-white px-2 py-2"
+    >
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold">{p.name}</div>
+        <div className="truncate text-[10px] text-slate-400">{p.english}</div>
+      </div>
 
-                <div
-                  key={p.id}
-                  className="rounded-2xl border bg-white p-4 shadow-sm"
-                >
+      <div className="w-14 shrink-0 text-center">
+        <div className="text-sm font-bold tabular-nums">
+          {p.stock}
+          <span className="ml-1 text-[10px] font-normal text-slate-500">
+            {p.unit}
+          </span>
+        </div>
+        <div className="mt-1">
+          <ProductStatus product={p} />
+        </div>
+      </div>
 
-                  <div className="flex items-start justify-between gap-3">
+      <div className="flex shrink-0 gap-1">
+        <button
+          onClick={() => adjustStock(p.id, -1)}
+          disabled={p.stock === 0}
+          className="h-8 w-8 rounded-lg border border-red-200 bg-red-50 text-sm font-bold text-red-600 disabled:opacity-40"
+        >
+          －
+        </button>
+        <button
+          onClick={() => adjustStock(p.id, 1)}
+          className="h-8 w-8 rounded-lg border border-green-200 bg-green-50 text-sm font-bold text-green-700"
+        >
+          ＋
+        </button>
+      </div>
 
-                    <div className="min-w-0 flex-1">
+      <div className="flex shrink-0 flex-col gap-1">
+        <button
+          onClick={() => openEditForm(p)}
+          className="rounded border px-2 py-1 text-[10px]"
+        >
+          編輯
+        </button>
+        <button
+          onClick={() => deleteProduct(p.id)}
+          className="rounded border border-red-200 px-2 py-1 text-[10px] text-red-600"
+        >
+          刪除
+        </button>
+      </div>
+    </div>
+  ))}
 
-                      <h3 className="break-words text-base font-bold">
-                        {p.name}
-                      </h3>
+  {filtered.length === 0 && (
+    <div className="rounded-xl border bg-white p-6 text-center text-sm text-slate-400">
+      找不到產品
+    </div>
+  )}
+</div>
 
-                      <p className="mt-1 text-xs text-slate-400">
-                        {p.english}
-                      </p>
-
-                    </div>
-
-                    <div className="shrink-0 text-right">
-
-                      <div className="text-2xl font-bold tabular-nums">
-                        {p.stock}
-                        <span className="ml-1 text-sm font-normal text-slate-500">
-                          {p.unit}
-                        </span>
-                      </div>
-
-                      <div className="mt-1">
-                        <ProductStatus product={p} />
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                  {/* Quick Stock Controls */}
-
-                  <div className="mt-4 grid grid-cols-2 gap-3">
-
-                    <button
-                      onClick={() => adjustStock(p.id, -1)}
-                      disabled={p.stock === 0}
-                      className="flex h-14 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 text-lg font-bold text-red-600 active:bg-red-100 disabled:opacity-40"
-                    >
-                      <span className="text-2xl">－</span>
-                      <span className="text-sm">出貨</span>
-                    </button>
-
-                    <button
-                      onClick={() => adjustStock(p.id, 1)}
-                      className="flex h-14 items-center justify-center gap-2 rounded-xl border border-green-200 bg-green-50 text-lg font-bold text-green-700 active:bg-green-100"
-                    >
-                      <span className="text-2xl">＋</span>
-                      <span className="text-sm">入貨</span>
-                    </button>
-
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-
-                    <span className="text-xs text-slate-400">
-                      最低庫存：{p.minimum} {p.unit}
-                    </span>
-
-                    <div className="flex gap-2">
-
-                      <button
-                        onClick={() => openEditForm(p)}
-                        className="rounded-lg border px-3 py-2 text-xs"
-                      >
-                        編輯
-                      </button>
-
-                      <button
-                        onClick={() => deleteProduct(p.id)}
-                        className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
-                      >
-                        刪除
-                      </button>
-
-                    </div>
-
-                  </div>
-
-                </div>
-
-              ))}
-
-              {filtered.length === 0 && (
-                <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-400">
-                  找不到產品
-                </div>
-              )}
-
-            </div>
 
             {/* Desktop Table */}
 
@@ -665,8 +629,8 @@ async function deleteProduct(id: number) {
                   </thead>
 
                   <tbody className="divide-y">
-
-                    {filtered.map((p) => (
+{filtered.map((p) => (
+                    
 
                       <tr key={p.id} className="hover:bg-slate-50">
 
