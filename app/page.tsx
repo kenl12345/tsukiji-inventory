@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+
 type Product = {
   id: number;
   name: string;
@@ -12,7 +13,11 @@ type Product = {
   stock: number;
   minimum: number;
   target: number;
+  purchasePrice: number;
+  sellingPrice: number;
+  updatedAt: string;
 };
+
 
 const locations = [
   "Sushi Bar",
@@ -33,63 +38,8 @@ const units = [
   "袋", "瓶", "罐", "桶", "個",
 ];
 
-const initialProducts: Product[] = [
-  {
-    id: 1,
-    name: "北海道馬糞海膽",
-    english: "Hokkaido Uni",
-    category: "海鮮",
-    location: "Sushi Bar",
-    unit: "盒",
-    stock: 8,
-    minimum: 5,
-    target: 12,
-  },
-  {
-    id: 2,
-    name: "本鮪中腹",
-    english: "Bluefin Chutoro",
-    category: "魚類",
-    location: "Sushi Bar",
-    unit: "kg",
-    stock: 4.5,
-    minimum: 3,
-    target: 8,
-  },
-  {
-    id: 3,
-    name: "日本真鯛",
-    english: "Madai",
-    category: "魚類",
-    location: "Walk-in Cooler",
-    unit: "kg",
-    stock: 6,
-    minimum: 4,
-    target: 10,
-  },
-  {
-    id: 4,
-    name: "松葉蟹",
-    english: "Matsuba Crab",
-    category: "海鮮",
-    location: "Freezer",
-    unit: "隻",
-    stock: 12,
-    minimum: 8,
-    target: 20,
-  },
-  {
-    id: 5,
-    name: "日本米",
-    english: "Japanese Rice",
-    category: "乾貨",
-    location: "Dry Storage",
-    unit: "袋",
-    stock: 15,
-    minimum: 5,
-    target: 20,
-  },
-];
+const initialProducts: Product[] = [];
+
 
 const emptyForm = {
   name: "",
@@ -100,7 +50,10 @@ const emptyForm = {
   stock: "0",
   minimum: "0",
   target: "0",
+  purchasePrice: "0",
+  sellingPrice: "0",
 };
+
 
 const inputClass =
   "w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none focus:border-slate-500";
@@ -141,17 +94,20 @@ const [isLoaded, setIsLoaded] = useState(false);
       return;
     }
 
-    const cloudProducts: Product[] = (data || []).map((item) => ({
-      id: item.legacy_id,
-      name: item.name,
-      english: item.english_name || "",
-      category: item.category || "",
-      location: item.location || "",
-      unit: item.unit || "pcs",
-      stock: Number(item.quantity) || 0,
-      minimum: Number(item.min_quantity) || 0,
-      target: Number(item.target_quantity) || 0,
-    }));
+const cloudProducts: Product[] = (data || []).map((item) => ({
+  id: item.legacy_id,
+  name: item.name,
+  english: item.english_name || "",
+  category: item.category || "",
+  location: item.location || "",
+  unit: item.unit || "pcs",
+  stock: Number(item.quantity) || 0,
+  minimum: Number(item.min_quantity) || 0,
+  target: Number(item.target_quantity) || 0,
+  purchasePrice: Number(item.purchase_price) || 0,
+  sellingPrice: Number(item.selling_price) || 0,
+  updatedAt: item.updated_at || "",
+}));
 
     setProducts(cloudProducts);
     setIsLoaded(true);
@@ -163,17 +119,20 @@ const [isLoaded, setIsLoaded] = useState(false);
   if (!isLoaded) return;
 
   async function saveProducts() {
-    const cloudProducts = products.map((product) => ({
-      legacy_id: product.id,
-      name: product.name,
-      english_name: product.english,
-      category: product.category,
-      location: product.location,
-      unit: product.unit,
-      quantity: product.stock,
-      min_quantity: product.minimum,
-      target_quantity: product.target,
-    }));
+   
+const cloudProducts = products.map((product) => ({
+  legacy_id: product.id,
+  name: product.name,
+  english_name: product.english,
+  category: product.category,
+  location: product.location,
+  unit: product.unit,
+  quantity: product.stock,
+  min_quantity: product.minimum,
+  target_quantity: product.target,
+  purchase_price: product.purchasePrice,
+  selling_price: product.sellingPrice,
+}));
 
     if (cloudProducts.length === 0) return;
 
@@ -247,16 +206,20 @@ const [isLoaded, setIsLoaded] = useState(false);
   function openEditForm(product: Product) {
     setEditingId(product.id);
 
-    setForm({
-      name: product.name,
-      english: product.english,
-      category: product.category,
-      location: product.location,
-      unit: product.unit,
-      stock: String(product.stock),
-      minimum: String(product.minimum),
-      target: String(product.target),
+setForm({
+  name: product.name,
+  english: product.english,
+  category: product.category,
+  location: product.location,
+  unit: product.unit,
+  stock: String(product.stock),
+  minimum: String(product.minimum),
+  target: String(product.target),
+  purchasePrice: String(product.purchasePrice ?? 0),
+  sellingPrice: String(product.sellingPrice ?? 0),
     });
+  
+  
 
     setMessage("");
     setShowForm(true);
@@ -268,38 +231,47 @@ const [isLoaded, setIsLoaded] = useState(false);
       return;
     }
 
-    const stock = Number(form.stock);
-    const minimum = Number(form.minimum);
-    const target = Number(form.target);
+const stock = Number(form.stock);
+const minimum = Number(form.minimum);
+const target = Number(form.target);
+const purchasePrice = Number(form.purchasePrice);
+const sellingPrice = Number(form.sellingPrice);
 
-    if (
-      !Number.isFinite(stock) ||
-      !Number.isFinite(minimum) ||
-      !Number.isFinite(target) ||
-      stock < 0 ||
-      minimum < 0 ||
-      target < 0
-    ) {
-      showMessage("庫存數量必須是有效的非負數字");
-      return;
-    }
+if (
+  !Number.isFinite(stock) ||
+  !Number.isFinite(minimum) ||
+  !Number.isFinite(target) ||
+  !Number.isFinite(purchasePrice) ||
+  !Number.isFinite(sellingPrice) ||
+  stock < 0 ||
+  minimum < 0 ||
+  target < 0 ||
+  purchasePrice < 0 ||
+  sellingPrice < 0
+) {
+  showMessage("庫存及價格必須是有效的非負數字");
+  return;
+}
 
-    if (target < minimum) {
-      showMessage("目標庫存不能低於最低庫存");
-      return;
-    }
+if (target < minimum) {
+  showMessage("目標庫存不能低於最低庫存");
+  return;
+}
 
-    const product: Product = {
-      id: editingId ?? Date.now(),
-      name: form.name.trim(),
-      english: form.english.trim(),
-      category: form.category,
-      location: form.location,
-      unit: form.unit,
-      stock,
-      minimum,
-      target,
-    };
+const product: Product = {
+  id: editingId ?? Date.now(),
+  name: form.name.trim(),
+  english: form.english.trim(),
+  category: form.category,
+  location: form.location,
+  unit: form.unit,
+  stock,
+  minimum,
+  target,
+  purchasePrice,
+  sellingPrice,
+  updatedAt: new Date().toISOString(),
+};
 
     if (editingId !== null) {
       setProducts((current) =>
@@ -543,58 +515,69 @@ async function deleteProduct(id: number) {
             {/* Mobile Cards */}
 
 
+
 <div className="space-y-0 md:hidden">
   {filtered.map((p) => (
     <div
       key={p.id}
-      className="flex items-center gap-2 border-b border-slate-100 bg-white px-2 py-2"
+      className="overflow-x-auto border-b border-slate-100 bg-white"
     >
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold">{p.name}</div>
-        <div className="truncate text-[10px] text-slate-400">{p.english}</div>
-      </div>
+      <div className="flex min-w-max items-center gap-3 px-3 py-3 whitespace-nowrap">
 
-      <div className="w-14 shrink-0 text-center">
-        <div className="text-sm font-bold tabular-nums">
-          {p.stock}
-          <span className="ml-1 text-[10px] font-normal text-slate-500">
-            {p.unit}
-          </span>
+        <div className="w-32 shrink-0 truncate text-sm font-semibold">
+          {p.name}
         </div>
-        <div className="mt-1">
-          <ProductStatus product={p} />
-        </div>
-      </div>
 
-      <div className="flex shrink-0 gap-1">
+        <div className="shrink-0 text-xs font-bold tabular-nums">
+          庫存 {p.stock} {p.unit}
+        </div>
+
+ 
+<div className="shrink-0 text-xs tabular-nums font-semibold">
+  ${Number(p.sellingPrice ?? 0).toFixed(2)}
+</div>
+
+<div className="shrink-0 text-xs text-slate-400 tabular-nums">
+  {p.updatedAt
+    ? new Date(p.updatedAt).toLocaleString("zh-TW", {
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "--"}
+</div>
+
+
         <button
           onClick={() => adjustStock(p.id, -1)}
           disabled={p.stock === 0}
-          className="h-8 w-8 rounded-lg border border-red-200 bg-red-50 text-sm font-bold text-red-600 disabled:opacity-40"
+          className="h-8 w-8 shrink-0 rounded-lg border border-red-200 bg-red-50 text-sm font-bold text-red-600 disabled:opacity-40"
         >
           －
         </button>
+
         <button
           onClick={() => adjustStock(p.id, 1)}
-          className="h-8 w-8 rounded-lg border border-green-200 bg-green-50 text-sm font-bold text-green-700"
+          className="h-8 w-8 shrink-0 rounded-lg border border-green-200 bg-green-50 text-sm font-bold text-green-700"
         >
           ＋
         </button>
-      </div>
 
-      <div className="flex shrink-0 flex-col gap-1">
         <button
           onClick={() => openEditForm(p)}
-          className="rounded border px-2 py-1 text-[10px]"
+          className="shrink-0 rounded border px-3 py-2 text-xs"
         >
           編輯
         </button>
+
         <button
           onClick={() => deleteProduct(p.id)}
-          className="rounded border border-red-200 px-2 py-1 text-[10px] text-red-600"
+          className="shrink-0 rounded border border-red-200 px-3 py-2 text-xs text-red-600"
         >
           刪除
         </button>
+
       </div>
     </div>
   ))}
@@ -900,22 +883,73 @@ async function deleteProduct(id: number) {
                   />
                 </div>
 
-                <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    目標庫存量
-                  </label>
+          <div>
+  <label className="mb-2 block text-sm font-medium">
+    最低庫存量
+  </label>
 
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={form.target}
-                    onChange={(e) =>
-                      setForm({ ...form, target: e.target.value })
-                    }
-                    className={inputClass}
-                  />
-                </div>
+  <input
+    type="number"
+    min="0"
+    step="0.01"
+    value={form.minimum}
+    onChange={(e) =>
+      setForm({ ...form, minimum: e.target.value })
+    }
+    className={inputClass}
+  />
+</div>
+
+<div>
+  <label className="mb-2 block text-sm font-medium">
+    目標庫存量
+  </label>
+
+  <input
+    type="number"
+    min="0"
+    step="0.01"
+    value={form.target}
+    onChange={(e) =>
+      setForm({ ...form, target: e.target.value })
+    }
+    className={inputClass}
+  />
+</div>
+
+<div>
+  <label className="mb-2 block text-sm font-medium">
+    進貨成本（CAD）
+  </label>
+
+  <input
+    type="number"
+    min="0"
+    step="0.01"
+    value={form.purchasePrice}
+    onChange={(e) =>
+      setForm({ ...form, purchasePrice: e.target.value })
+    }
+    className={inputClass}
+  />
+</div>
+
+<div>
+  <label className="mb-2 block text-sm font-medium">
+    銷售價格（CAD）
+  </label>
+
+  <input
+    type="number"
+    min="0"
+    step="0.01"
+    value={form.sellingPrice}
+    onChange={(e) =>
+      setForm({ ...form, sellingPrice: e.target.value })
+    }
+    className={inputClass}
+  />
+</div>
 
               </div>
 
